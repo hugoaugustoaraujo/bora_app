@@ -5,11 +5,18 @@ on:
     branches: [ main ]
   workflow_call:
 
+# Em PR: um novo push cancela o run anterior do mesmo PR.
+# Chamado pelo CD (sem PR): o group usa o run_id do caller, ficando unico -> nunca cancela.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   # Testes do Backend
   backend-tests:
     name: Testes do Backend
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     services:
       postgres-db:
@@ -67,6 +74,7 @@ jobs:
   frontend-tests:
     name: Testes do Frontend
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     defaults:
       run:
