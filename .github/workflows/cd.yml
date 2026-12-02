@@ -4,6 +4,11 @@ on:
   push:
     branches: [ main ]
 
+# Serializa os deploys na main. cancel-in-progress: false para nao abortar um push de imagem ja em andamento.
+concurrency:
+  group: cd-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   # Reutiliza o workflow de CI: o deploy só acontece se os testes passarem
   ci:
@@ -14,6 +19,7 @@ jobs:
     name: Build & Push Docker Hub
     runs-on: ubuntu-latest
     needs: ci
+    timeout-minutes: 20
 
     steps:
       - name: Baixar código do repositório
@@ -33,6 +39,8 @@ jobs:
         with:
           context: ./bora-backend
           push: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/bora-backend:latest
             ${{ secrets.DOCKERHUB_USERNAME }}/bora-backend:${{ github.sha }}
